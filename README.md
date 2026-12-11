@@ -1,2 +1,39 @@
 # Hahaha
-daily dose of laught
+
+daily dose of laught — PWA installable, 100 % locale (localStorage), relay CORS pass-through vers l'API Mistral.
+
+## Lancer en mode démo
+
+```bash
+npm ci
+VITE_FORCE_DEMO=true npm run build
+npm run preview -- --port 4173
+```
+
+Ouvrir http://127.0.0.1:4173/Hahaha/ — aucune clé API requise, zéro appel réseau.
+
+Développement : `npm run dev` (puis http://localhost:5173/Hahaha/).
+
+## Structure
+
+- `src/` — app React + TypeScript strict : routeur hash (`router.ts`), 5 écrans (`screens/`), paramètres persistés en localStorage (`settings/`), noyau du mode démo : flag + 2 contenus d'exemple (`demo/`).
+- `public/` — `manifest.webmanifest`, service worker minimal (shell offline) `sw.js`, icônes générées par `node scripts/gen-icons.mjs`.
+- `worker/` — relay CORS pass-through Cloudflare (`relay.js` + `wrangler.toml`) : une seule origine autorisée (l'URL Pages), aucun stockage, aucun log, streaming SSE intact.
+- `e2e/` — smoke Playwright (chromium, mode démo forcé, tout appel réseau externe bloqué et asserté nul).
+- `.github/workflows/ci.yml` — toute la CI et les déploiements.
+
+## Ce que fait la CI
+
+- **PR vers main** : `tsc --noEmit` + vitest + build Vite + e2e Playwright (chromium installé par la CI, `VITE_FORCE_DEMO=true`, zéro appel réseau).
+- **Push sur main** : la même batterie, puis déploiement GitHub Pages (`actions/configure-pages`) et déploiement du Worker via wrangler uniquement si la variable de repo `DEPLOY_WORKER=true` (secrets attendus : `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, posés par le PO).
+
+Aucun secret dans le repo ; la clé Mistral ne vit que dans le localStorage du téléphone.
+
+## Batteries utiles
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test            # vitest
+npm run build       # build Vite
+npm run test:e2e    # build mode démo forcé + playwright (chromium requis)
+```
