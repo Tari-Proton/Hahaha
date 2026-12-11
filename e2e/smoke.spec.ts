@@ -25,7 +25,10 @@ test('smoke : chargement, navigation, persistance des paramètres, zéro réseau
   await page.getByRole('button', { name: 'LANCER' }).click()
   await expect(page).toHaveURL(/#\/session$/)
   await expect(page.getByRole('heading', { name: 'Session' })).toBeVisible()
-  await expect(page.getByText(/Lot 1/)).toBeVisible()
+  await expect(page.getByLabel('Temps restant')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue cette veine' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change de veine' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Répondre en quelques mots' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Historique' }).click()
   await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible()
