@@ -1,6 +1,6 @@
 const MISTRAL_URL = 'https://api.mistral.ai/v1/chat/completions'
 const ALLOWED_PATH = '/v1/chat/completions'
-const FALLBACK_ORIGIN = 'https://tari-proton.github.io/Hahaha'
+const FALLBACK_ORIGIN = 'https://tari-proton.github.io'
 
 export default {
   async fetch(request, env) {

@@ -18,7 +18,7 @@ Développement : `npm run dev` (puis http://localhost:5173/Hahaha/).
 
 - `src/` — app React + TypeScript strict : routeur hash (`router.ts`), 5 écrans (`screens/`), paramètres persistés en localStorage (`settings/`), noyau du mode démo : flag + 2 contenus d'exemple (`demo/`).
 - `public/` — `manifest.webmanifest`, service worker minimal (shell offline) `sw.js`, icônes générées par `node scripts/gen-icons.mjs`.
-- `worker/` — relay CORS pass-through Cloudflare (`relay.js` + `wrangler.toml`) : une seule origine autorisée (l'URL Pages), aucun stockage, aucun log, streaming SSE intact.
+- `worker/` — relay CORS pass-through Cloudflare (`relay.js` + `wrangler.toml`) : une seule origine autorisée (`https://tari-proton.github.io`, l'origine du site Pages, sans chemin), aucun stockage, aucun log, streaming SSE intact.
 - `e2e/` — smoke Playwright (chromium, mode démo forcé, tout appel réseau externe bloqué et asserté nul).
 - `.github/workflows/ci.yml` — toute la CI et les déploiements.
 
