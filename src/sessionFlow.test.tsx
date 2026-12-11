@@ -71,6 +71,19 @@ describe('parcours FULL en mode démo (équivalent e2e, jsdom)', () => {
     expect(sessions[0].bits.length).toBeGreaterThan(0)
   })
 
+  it('sortie par la NavBar en cours de session = abandon sans notation, rien de persisté', async () => {
+    renderApp()
+    fireEvent.click(screen.getByRole('button', { name: 'LANCER' }))
+    await avancer(50)
+    expect(screen.getByRole('heading', { name: 'Session' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Historique' }))
+    await avancer(50)
+    expect(screen.getByRole('heading', { name: 'Historique' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Alors ?' })).toBeNull()
+    expect(window.localStorage.getItem(SESSIONS_STORAGE_KEY)).toBeNull()
+  })
+
   it('« j’arrête » mène à la notation', async () => {
     renderApp()
     fireEvent.click(screen.getByRole('button', { name: 'LANCER' }))

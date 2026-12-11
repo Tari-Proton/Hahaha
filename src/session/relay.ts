@@ -122,7 +122,11 @@ export interface ProbeResult {
   detail: string
 }
 
+const PROBE_TIMEOUT_MS = 10_000
+
 export async function probeRelay(relayUrl: string, apiKey: string, model: string): Promise<ProbeResult> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(new DOMException('timeout', 'AbortError')), PROBE_TIMEOUT_MS)
   try {
     const res = await fetch(chatCompletionsUrl(relayUrl), {
       method: 'POST',
@@ -136,6 +140,7 @@ export async function probeRelay(relayUrl: string, apiKey: string, model: string
         max_tokens: 1,
         stream: false,
       }),
+      signal: ctrl.signal,
     })
     if (res.ok) return { ok: true, detail: `Connexion OK (HTTP ${res.status})` }
     const err = classifyStreamError(new HttpError(res.status))
@@ -143,5 +148,7 @@ export async function probeRelay(relayUrl: string, apiKey: string, model: string
   } catch (err) {
     const classified = classifyStreamError(err)
     return { ok: false, detail: classified.message }
+  } finally {
+    clearTimeout(timer)
   }
 }

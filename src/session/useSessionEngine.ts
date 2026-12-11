@@ -8,6 +8,7 @@ import {
   REACTION_LABELS,
   SESSION_DURATION_SECONDS,
   demoDurationSeconds,
+  formatClock,
   type Bit,
   type ReactionKind,
 } from './types'
@@ -18,6 +19,11 @@ export interface PendingSession {
   bits: Bit[]
   reactions: string[]
 }
+
+export type FinishReason = 'stop' | 'timeout' | 'leave'
+
+const CLOSING_NUDGE_SECONDS = 20
+const SALVE_NUDGE_MIN_SECONDS = 20
 
 export interface SessionEngine {
   phase: 'running' | 'done'
@@ -55,9 +61,10 @@ export function useSessionEngine(
     const history: ChatMessage[] = []
     let currentAssistant = ''
     let abortCtrl: AbortController | null = null
-    let cancelledByUs = false
+    let generation = 0
     let finished = false
     let finaleSent = false
+    let closingNudgeSent = false
     const demoEngine = demo ? new DemoEngine() : null
 
     const remaining = () => Math.max(0, duration - Math.floor((Date.now() - start) / 1000))
@@ -71,12 +78,13 @@ export function useSessionEngine(
       })
     const appendSegment = (text: string) => setSegments((prev) => [...prev, text])
 
-    const finish = () => {
+    const finish = (reason: FinishReason = 'stop') => {
       if (finished) return
       finished = true
-      cancelledByUs = true
+      generation += 1
       abortCtrl?.abort()
       setPhase('done')
+      if (reason === 'leave') return
       onFinishRef.current({
         id: newSessionId(),
         dateISO: new Date().toISOString(),
@@ -85,9 +93,17 @@ export function useSessionEngine(
       })
     }
 
+    const pushAssistantTurn = () => {
+      history.push({ role: 'assistant', content: currentAssistant })
+      currentAssistant = ''
+    }
+
     const startStream = async () => {
-      cancel()
+      generation += 1
+      const gen = generation
+      abortCtrl?.abort()
       abortCtrl = new AbortController()
+      setError(null)
       const s = settingsRef.current
       const previousRating = lastSession(loadSessions())?.rating ?? null
       const brief = buildSystemBrief({
@@ -107,15 +123,29 @@ export function useSessionEngine(
             appendDelta(delta)
           },
         })
+        if (finished || gen !== generation) return
+        const left = remaining()
+        if (left <= 0) return
+        pushAssistantTurn()
+        if (left > SALVE_NUDGE_MIN_SECONDS) {
+          history.push({
+            role: 'user',
+            content: `⏳ Il te reste ${formatClock(left)} : continue, nouvelle salve.`,
+          })
+        } else if (!closingNudgeSent) {
+          closingNudgeSent = true
+          history.push({
+            role: 'user',
+            content: '⏳ 20 secondes : clôture avec ta meilleure chute, puis termine.',
+          })
+        } else {
+          return
+        }
+        startStream()
       } catch (err) {
-        if (cancelledByUs || finished) return
+        if (finished || gen !== generation) return
         setError(classifyStreamError(err))
       }
-    }
-
-    const cancel = () => {
-      cancelledByUs = true
-      abortCtrl?.abort()
     }
 
     const react = (kind: ReactionKind, freeText?: string) => {
@@ -125,15 +155,13 @@ export function useSessionEngine(
         appendSegment(demoEngine.react(kind, freeText))
         return
       }
-      history.push({ role: 'assistant', content: currentAssistant })
-      currentAssistant = ''
+      pushAssistantTurn()
       history.push({ role: 'user', content: reactionToUserMessage(kind, freeText) })
-      cancelledByUs = false
       startStream()
     }
 
     reactImplRef.current = react
-    stopImplRef.current = finish
+    stopImplRef.current = () => finish('stop')
 
     if (demoEngine) {
       let queue = demoEngine.openerText()
@@ -142,31 +170,44 @@ export function useSessionEngine(
         appendDelta(queue.slice(0, 4))
         queue = queue.slice(4)
       }, 30)
+      const finaleThreshold = Math.min(15, Math.max(1, Math.floor(duration / 3)))
       const clock = setInterval(() => {
         const left = remaining()
         setTimeLeft(left)
-        if (!finaleSent && left <= Math.max(1, duration - 15)) {
+        if (!finaleSent && left <= finaleThreshold) {
           finaleSent = true
           appendSegment(demoEngine.finaleText())
         }
-        if (left <= 0) finish()
+        if (left <= 0) finish('timeout')
       }, 250)
       return () => {
         clearInterval(reveal)
         clearInterval(clock)
-        finish()
+        finish('leave')
       }
     }
 
     const clock = setInterval(() => {
       const left = remaining()
       setTimeLeft(left)
-      if (left <= 0) finish()
+      if (left <= 0) {
+        finish('timeout')
+        return
+      }
+      if (left <= CLOSING_NUDGE_SECONDS && !closingNudgeSent) {
+        closingNudgeSent = true
+        pushAssistantTurn()
+        history.push({
+          role: 'user',
+          content: '⏳ 20 secondes : clôture avec ta meilleure chute, puis termine.',
+        })
+        startStream()
+      }
     }, 250)
     startStream()
     return () => {
       clearInterval(clock)
-      finish()
+      finish('leave')
     }
   }, [demo, duration])
 
