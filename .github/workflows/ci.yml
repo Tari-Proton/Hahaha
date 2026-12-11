@@ -34,6 +34,7 @@ jobs:
           CI: true
 
   deploy-pages:
+    needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -58,6 +59,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   deploy-worker:
+    needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_WORKER == 'true'
     runs-on: ubuntu-latest
     steps:
