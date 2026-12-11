@@ -1,9 +1,12 @@
+import { isProfileEmpty, PROFILE_FIELDS, type HumorProfile } from '../profile/profile'
 import { REACTION_LABELS, formatClock, type ReactionKind } from './types'
 
 export interface BriefInput {
   timeRemainingSec: number
   previousRating?: number | null
   recentReactions?: { kind: ReactionKind; freeText?: string }[]
+  profile?: HumorProfile
+  recentBitLabels?: string[]
 }
 
 export function reactionToUserMessage(kind: ReactionKind, freeText?: string): string {
@@ -23,6 +26,29 @@ export function buildSystemBrief(input: BriefInput): string {
   ]
   if (typeof input.previousRating === 'number') {
     lines.push(`Dernière note de la session précédente : ${input.previousRating}/10 — fais mieux cette fois.`)
+  }
+  const profile = input.profile
+  if (profile && !isProfileEmpty(profile)) {
+    lines.push('Profil d’humour de l’utilisateur :')
+    if (profile.tone) lines.push(`- Ton : ${profile.tone}`)
+    if (profile.themes.length > 0) lines.push(`- Thèmes : ${profile.themes.join(', ')}`)
+    if (profile.styles.length > 0) lines.push(`- Styles qui font rire : ${profile.styles.join(', ')}`)
+    lines.push(`- Niveau d’absurdité : ${profile.absurdity}/10`)
+    const manuels = profile.manualOverrides.filter((f) =>
+      (PROFILE_FIELDS as readonly string[]).includes(f),
+    )
+    if (manuels.length > 0) {
+      lines.push(
+        `- Champs réglés à la main (${manuels.join(', ')}) : volontés explicites de l’utilisateur, prioritaires sur tout le reste.`,
+      )
+    }
+  }
+  const recentLabels = (input.recentBitLabels ?? []).slice(0, 20)
+  if (recentLabels.length > 0) {
+    lines.push('Bits déjà servis — ne jamais re-servir ni en paraphraser un :')
+    for (const label of recentLabels) {
+      lines.push(`- ${label}`)
+    }
   }
   const reactions = input.recentReactions ?? []
   if (reactions.length > 0) {

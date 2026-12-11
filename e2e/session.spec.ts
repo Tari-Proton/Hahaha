@@ -64,6 +64,12 @@ test.describe('session démo FULL', () => {
     expect(sessions[0].bits.length).toBeGreaterThan(0)
     expect(sessions[0].reactions).toEqual(['😂', '😐', '✍️ encore une !'])
 
+    const profile = await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem('hahaha.profile.v1') ?? 'null'),
+    )
+    expect(profile).not.toBeNull()
+    expect(profile.manualOverrides).toEqual([])
+
     expect(externes).toEqual([])
   })
 

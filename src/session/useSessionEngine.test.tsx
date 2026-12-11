@@ -152,4 +152,64 @@ describe('useSessionEngine', () => {
       expect(onFinish).not.toHaveBeenCalled()
     })
   })
+
+  describe('lot 3 : profil + anti-répétition injectés dans le brief', () => {
+    const deuxSessions = [
+      {
+        id: 's2',
+        dateISO: '2026-12-11T11:00:00.000Z',
+        rating: 9,
+        bits: [{ type: 'blague', label: 'Blague — le plongeur' }],
+        reactions: ['😂'],
+      },
+      {
+        id: 's1',
+        dateISO: '2026-12-10T11:00:00.000Z',
+        rating: 8,
+        bits: [{ type: 'histoire', label: 'Histoire — le grille-pain fusé' }],
+        reactions: [],
+      },
+    ]
+
+    it('session réelle : le brief du stream contient la section profil et les bits déjà servis', async () => {
+      window.localStorage.setItem('hahaha.sessions.v1', JSON.stringify(deuxSessions))
+      window.localStorage.setItem(
+        'hahaha.profile.v1',
+        JSON.stringify({
+          tone: 'adore : blague',
+          themes: ['blague'],
+          styles: ['blague'],
+          absurdity: 9,
+          manualOverrides: ['tone'],
+        }),
+      )
+      mockStream.mockImplementation(() => new Promise(() => {}))
+      renderHook(() => useSessionEngine(false, realSettings, vi.fn()))
+      await avancer(50)
+      expect(mockStream).toHaveBeenCalledTimes(1)
+      const brief = mockStream.mock.calls[0][0].messages[0].content
+      expect(brief).toContain('Profil d’humour de l’utilisateur :')
+      expect(brief).toContain('- Ton : adore : blague')
+      expect(brief).toContain('volontés explicites')
+      expect(brief).toContain('Bits déjà servis — ne jamais re-servir ni en paraphraser un :')
+      expect(brief).toContain('- Blague — le plongeur')
+      expect(brief).toContain('- Histoire — le grille-pain fusé')
+      expect(brief).toContain('Dernière note de la session précédente : 9/10')
+    })
+
+    it('sans profil ni sessions stockés, le brief n’a ni section profil ni anti-répétition', async () => {
+      mockStream.mockImplementation(() => new Promise(() => {}))
+      renderHook(() => useSessionEngine(false, realSettings, vi.fn()))
+      await avancer(50)
+      const brief = mockStream.mock.calls[0][0].messages[0].content
+      expect(brief).not.toContain('Profil d’humour')
+      expect(brief).not.toContain('Bits déjà servis')
+    })
+
+    it('mode démo : aucun appel stream, le brief n’est jamais envoyé (DemoEngine inchangé)', async () => {
+      renderHook(() => useSessionEngine(true, demoSettings, vi.fn()))
+      await avancer(1_000)
+      expect(mockStream).not.toHaveBeenCalled()
+    })
+  })
 })
