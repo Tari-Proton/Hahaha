@@ -43,6 +43,17 @@ test.describe('session démo FULL', () => {
     await expect(page).toHaveURL(/#\/accueil$|^http:\/\/127\.0\.0\.1:\d+\/Hahaha\/#!?$/)
     await expect(page.getByRole('heading', { name: 'Ma dose du jour' })).toBeVisible()
     await expect(page.getByText('Dernière note : 8/10')).toBeVisible()
+    await expect(page.getByText('🔥 1 jour d’affilée')).toBeVisible()
+    await expect(page.getByText('Moyenne : 8/10')).toBeVisible()
+    await expect(page.getByText(/Dernière session :/)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Historique' }).click()
+    await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible()
+    await expect(page.getByText('Moyenne générale : 8/10')).toBeVisible()
+    await expect(page.getByText('1 session')).toBeVisible()
+    await expect(page.getByText('Meilleure note : 8/10')).toBeVisible()
+    await expect(page.getByText('8/10', { exact: true })).toBeVisible()
+    await expect(page.getByText(/Veines jouées :/)).toBeVisible()
 
     const sessions = await page.evaluate(() =>
       JSON.parse(window.localStorage.getItem('hahaha.sessions.v1') ?? '[]'),
