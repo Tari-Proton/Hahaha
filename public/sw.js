@@ -1,4 +1,4 @@
-const CACHE = 'hahaha-shell-v1'
+const CACHE = 'hahaha-shell-v2'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -16,8 +16,29 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+function isShellRequest(request) {
+  if (request.mode === 'navigate') return true
+  const url = new URL(request.url)
+  if (url.origin !== self.location.origin) return false
+  return url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')
+}
+
+async function networkFirst(request) {
+  try {
+    return await fetch(request)
+  } catch {
+    const hit = await caches.match(request)
+    if (hit) return hit
+    return caches.match('./index.html')
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
+  if (isShellRequest(event.request)) {
+    event.respondWith(networkFirst(event.request))
+    return
+  }
   event.respondWith(
     caches.match(event.request).then((hit) => {
       if (hit) return hit
