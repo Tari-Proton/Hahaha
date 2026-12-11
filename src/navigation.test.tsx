@@ -29,7 +29,7 @@ describe('navigation entre écrans', () => {
     fireEvent.click(screen.getByRole('button', { name: 'LANCER' }))
     expect(window.location.hash).toBe('#/session')
     expect(await screen.findByRole('heading', { name: 'Session' })).toBeTruthy()
-    expect(screen.getByText(/Lot 1/)).toBeTruthy()
+    expect(screen.getByLabelText('Temps restant')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Historique' }))
     expect(await screen.findByRole('heading', { name: 'Historique' })).toBeTruthy()

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type Route = 'accueil' | 'session' | 'historique' | 'profil' | 'parametres'
+export type Route = 'accueil' | 'session' | 'notation' | 'historique' | 'profil' | 'parametres'
 
-export const ROUTES: Route[] = ['accueil', 'session', 'historique', 'profil', 'parametres']
+export const ROUTES: Route[] = ['accueil', 'session', 'notation', 'historique', 'profil', 'parametres']
 
 export function routeFromHash(hash: string): Route {
   const name = hash.replace(/^#\/?/, '').split('?')[0]

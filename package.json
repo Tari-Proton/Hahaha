@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "VITE_FORCE_DEMO=true vite build && playwright test"
+    "test:e2e": "VITE_FORCE_DEMO=true VITE_DEMO_DURATION_SECONDS=8 vite build && playwright test"
   },
   "dependencies": {
     "react": "^18.3.1",

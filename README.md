@@ -16,10 +16,10 @@ Développement : `npm run dev` (puis http://localhost:5173/Hahaha/).
 
 ## Structure
 
-- `src/` — app React + TypeScript strict : routeur hash (`router.ts`), 5 écrans (`screens/`), paramètres persistés en localStorage (`settings/`), noyau du mode démo : flag + 2 contenus d'exemple (`demo/`).
+- `src/` — app React + TypeScript strict : routeur hash (`router.ts`), écrans (`screens/`), paramètres persistés en localStorage (`settings/`), moteur de session (`session/` : brief comédien, streaming SSE via le relay, persistance des sessions notées), mode démo complet (`demo/` : catalogue de 11 contenus scriptés + moteur).
 - `public/` — `manifest.webmanifest`, service worker minimal (shell offline) `sw.js`, icônes générées par `node scripts/gen-icons.mjs`.
 - `worker/` — relay CORS pass-through Cloudflare (`relay.js` + `wrangler.toml`) : une seule origine autorisée (`https://tari-proton.github.io`, l'origine du site Pages, sans chemin), aucun stockage, aucun log, streaming SSE intact.
-- `e2e/` — smoke Playwright (chromium, mode démo forcé, tout appel réseau externe bloqué et asserté nul).
+- `e2e/` — smoke + session FULL en mode démo (chromium, mode démo forcé, session raccourcie via `VITE_DEMO_DURATION_SECONDS=8` pour la CI, tout appel réseau externe bloqué et asserté nul).
 - `.github/workflows/ci.yml` — toute la CI et les déploiements.
 
 ## Ce que fait la CI
