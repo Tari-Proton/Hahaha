@@ -34,10 +34,11 @@ describe('Accueil complet', () => {
     cleanup()
   })
 
-  it('état vide : bouton LANCER et streak à 0, pas de moyenne', () => {
+  it('état vide : bouton LANCER, invitation à la première session, pas de streak à 0', () => {
     renderAccueil()
     expect(screen.getByRole('button', { name: 'LANCER' })).toBeTruthy()
-    expect(screen.getByText('🔥 0 jour d’affilée')).toBeTruthy()
+    expect(screen.queryByText(/d’affilée/)).toBeNull()
+    expect(screen.getByText(/première dose de rire t’attend/)).toBeTruthy()
     expect(screen.queryByText(/Moyenne :/)).toBeNull()
     expect(screen.queryByText(/Dernière note :/)).toBeNull()
   })
