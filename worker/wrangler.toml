@@ -1,0 +1,6 @@
+name = "hahaha-relay"
+main = "relay.js"
+compatibility_date = "2026-12-11"
+
+[vars]
+ALLOWED_ORIGIN = "https://tari-proton.github.io"
