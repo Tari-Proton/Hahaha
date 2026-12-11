@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type Settings } from '../settings/settings'
 import { DEMO_CATALOG } from '../demo/catalog'
 import { HttpError } from './relay'
-import { useSessionEngine } from './useSessionEngine'
+import { useSessionEngine, type PendingSession } from './useSessionEngine'
 
 vi.mock('./relay', async (importOriginal) => {
   const mod = await importOriginal<typeof import('./relay')>()
@@ -210,6 +210,62 @@ describe('useSessionEngine', () => {
       renderHook(() => useSessionEngine(true, demoSettings, vi.fn()))
       await avancer(1_000)
       expect(mockStream).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('capture des bits en session réelle', () => {
+    it('chaque salve assistant terminée enregistre un bit { type, label }', async () => {
+      let appels = 0
+      mockStream.mockImplementation(({ onDelta }) => {
+        appels += 1
+        if (appels === 1) {
+          onDelta('Devinette : qu’est-ce qui est jaune et qui attend ?\n')
+          onDelta('Réponse : Jonathan.')
+          return Promise.resolve()
+        }
+        return new Promise(() => {})
+      })
+      const onFinish = vi.fn()
+      const { result } = renderHook(() => useSessionEngine(false, realSettings, onFinish))
+      await avancer(100)
+      expect(mockStream).toHaveBeenCalledTimes(2)
+      act(() => result.current.stop())
+      expect(onFinish).toHaveBeenCalledTimes(1)
+      const pending = onFinish.mock.calls[0][0] as PendingSession
+      expect(pending.bits).toEqual([
+        { type: 'devinette', label: 'Devinette : qu’est-ce qui est jaune et qui attend ?' },
+      ])
+    })
+
+    it('salve sans mot-clé → type « ia », label tronqué à 80 caractères', async () => {
+      let appels = 0
+      mockStream.mockImplementation(({ onDelta }) => {
+        appels += 1
+        if (appels === 1) {
+          onDelta('a'.repeat(120))
+          return Promise.resolve()
+        }
+        return new Promise(() => {})
+      })
+      const onFinish = vi.fn()
+      const { result } = renderHook(() => useSessionEngine(false, realSettings, onFinish))
+      await avancer(100)
+      act(() => result.current.stop())
+      const pending = onFinish.mock.calls[0][0] as PendingSession
+      expect(pending.bits).toHaveLength(1)
+      expect(pending.bits[0].type).toBe('ia')
+      expect(pending.bits[0].label.length).toBeLessThanOrEqual(80)
+    })
+
+    it('mode démo : les bits viennent du DemoEngine, strictement inchangé', async () => {
+      const onFinish = vi.fn()
+      const { result } = renderHook(() => useSessionEngine(true, demoSettings, onFinish))
+      await avancer(1_000)
+      act(() => result.current.stop())
+      const pending = onFinish.mock.calls[0][0] as PendingSession
+      expect(pending.bits.length).toBeGreaterThan(0)
+      expect(pending.bits[0].type).toBeTruthy()
+      expect(pending.bits[0].label).toBeTruthy()
     })
   })
 })
