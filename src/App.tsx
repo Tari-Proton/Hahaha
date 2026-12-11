@@ -7,6 +7,7 @@ import Historique from './screens/Historique'
 import Profil from './screens/Profil'
 import Parametres from './screens/Parametres'
 import { useHashRoute } from './router'
+import { loadProfile, refreshProfile, saveProfile } from './profile/profile'
 import { saveSession } from './session/storage'
 import type { PendingSession } from './session/useSessionEngine'
 
@@ -32,7 +33,8 @@ export default function App() {
         {route === 'notation' && pending && (
           <Notation
             onValidate={(rating) => {
-              saveSession({ ...pending, rating })
+              const sessions = saveSession({ ...pending, rating })
+              saveProfile(refreshProfile(sessions, loadProfile()))
               setPending(null)
               navigate('accueil')
             }}

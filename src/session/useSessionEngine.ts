@@ -3,6 +3,7 @@ import type { Settings } from '../settings/settings'
 import { DemoEngine } from '../demo/demoEngine'
 import { buildMessages, buildSystemBrief, reactionToUserMessage, type ChatMessage } from './brief'
 import { classifyStreamError, streamChat, type StreamError } from './relay'
+import { loadProfile } from '../profile/profile'
 import { lastSession, loadSessions, newSessionId } from './storage'
 import {
   REACTION_LABELS,
@@ -105,11 +106,18 @@ export function useSessionEngine(
       abortCtrl = new AbortController()
       setError(null)
       const s = settingsRef.current
-      const previousRating = lastSession(loadSessions())?.rating ?? null
+      const sessions = loadSessions()
+      const previousRating = lastSession(sessions)?.rating ?? null
+      const recentBitLabels = sessions
+        .slice(0, 5)
+        .flatMap((session) => session.bits.map((b) => b.label))
+        .slice(0, 20)
       const brief = buildSystemBrief({
         timeRemainingSec: remaining(),
         previousRating,
         recentReactions: [],
+        profile: loadProfile(),
+        recentBitLabels,
       })
       try {
         await streamChat({
