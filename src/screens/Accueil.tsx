@@ -26,9 +26,16 @@ export default function Accueil({ onLancer }: { onLancer: () => void }) {
         </p>
       )}
       <div className="flex flex-col items-center gap-2">
-        <p className="rounded-full bg-white/70 px-4 py-2 text-sm font-bold">
-          🔥 {streak} {streak > 1 ? 'jours' : 'jour'} d’affilée
-        </p>
+        {streak > 0 && (
+          <p className="rounded-full bg-white/70 px-4 py-2 text-sm font-bold">
+            🔥 {streak} {streak > 1 ? 'jours' : 'jour'} d’affilée
+          </p>
+        )}
+        {sessions.length === 0 && (
+          <p className="max-w-sm text-sm text-ink/80">
+            Aucune session pour l’instant — ta première dose de rire t’attend, lance-toi !
+          </p>
+        )}
         {average !== null && (
           <p className="rounded-full bg-white/70 px-4 py-2 text-sm font-bold">
             Moyenne : {formatNote(average)}/10

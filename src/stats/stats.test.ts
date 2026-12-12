@@ -21,12 +21,12 @@ function localDate(year: number, month: number, day: number, hour = 12, minute =
 
 const NOW = localDate(2026, 12, 11, 15, 30)
 
-describe('dayKeyFromISO — jour calendaire local, pas UTC', () => {
-  const originalTZ = process.env.TZ
-  afterEach(() => {
-    process.env.TZ = originalTZ
-  })
+const originalTZ = process.env.TZ
+afterEach(() => {
+  process.env.TZ = originalTZ
+})
 
+describe('dayKeyFromISO — jour calendaire local, pas UTC', () => {
   it('convertit un dateISO en jour local (constructeur local)', () => {
     const d = localDate(2026, 12, 10, 23, 30)
     expect(dayKeyFromISO(d.toISOString())).toBe('2026-12-10')
@@ -93,11 +93,7 @@ describe('computeStreak', () => {
     process.env.TZ = 'UTC'
     expect(computeStreak(sessions, now)).toBe(0)
     process.env.TZ = 'Pacific/Kiritimati'
-    try {
-      expect(computeStreak(sessions, now)).toBe(1)
-    } finally {
-      process.env.TZ = 'UTC'
-    }
+    expect(computeStreak(sessions, now)).toBe(1)
   })
 })
 

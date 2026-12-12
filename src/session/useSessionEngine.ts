@@ -5,6 +5,7 @@ import { buildMessages, buildSystemBrief, reactionToUserMessage, type ChatMessag
 import { classifyStreamError, streamChat, type StreamError } from './relay'
 import { loadProfile } from '../profile/profile'
 import { lastSession, loadSessions, newSessionId } from './storage'
+import { bitFromSalve } from './veines'
 import {
   REACTION_LABELS,
   SESSION_DURATION_SECONDS,
@@ -59,6 +60,7 @@ export function useSessionEngine(
     setError(null)
     const start = Date.now()
     const reactions: string[] = []
+    const bits: Bit[] = []
     const history: ChatMessage[] = []
     let currentAssistant = ''
     let abortCtrl: AbortController | null = null
@@ -89,13 +91,16 @@ export function useSessionEngine(
       onFinishRef.current({
         id: newSessionId(),
         dateISO: new Date().toISOString(),
-        bits: demoEngine ? demoEngine.bits() : [],
+        bits: demoEngine ? demoEngine.bits() : [...bits],
         reactions: [...reactions],
       })
     }
 
     const pushAssistantTurn = () => {
-      history.push({ role: 'assistant', content: currentAssistant })
+      if (currentAssistant.trim().length > 0) {
+        if (!demoEngine) bits.push(bitFromSalve(currentAssistant))
+        history.push({ role: 'assistant', content: currentAssistant })
+      }
       currentAssistant = ''
     }
 
